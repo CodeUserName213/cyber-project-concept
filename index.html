@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>מגן דיגיטלי לארגון קטן | קונספט לפרויקט סייבר</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --text: #f0eee7;
+      --muted: #a8a39a;
+      --panel: rgba(20, 20, 22, .94);
+      --line: rgba(236, 218, 183, .16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font: 15px/1.55 Arial, "Noto Sans Hebrew", sans-serif;
+      background:
+        radial-gradient(ellipse at 18% 82%, rgba(113, 52, 23, .42), transparent 48%),
+        radial-gradient(ellipse at 84% 15%, rgba(65, 51, 56, .3), transparent 42%),
+        linear-gradient(135deg, #0c0d10, #171513 55%, #0b0c0f);
+    }
+    body::before {
+      position: fixed; inset: 0; z-index: -1; content: "";
+      background-image:
+        linear-gradient(rgba(230, 207, 165, .025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(230, 207, 165, .025) 1px, transparent 1px);
+      background-size: 34px 34px; pointer-events: none;
+    }
+    button { font: inherit; }
+    .wrap { width: min(1180px, calc(100% - 36px)); margin-inline: auto; }
+    .topbar {
+      border-bottom: 1px solid var(--line);
+      background: rgba(8, 9, 11, .76);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+    }
+    .topbar-inner {
+      display: flex; justify-content: space-between; align-items: center;
+      min-height: 76px; gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px;
+      border: 1px solid #d4ae6a; color: #e6c982; font-size: .75rem; font-weight: 700;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+      background: linear-gradient(145deg, #29251d, #101114);
+    }
+    .brand-copy strong, .brand-copy small { display: block; }
+    .brand-copy strong { font-size: .98rem; letter-spacing: .03em; }
+    .brand-copy small { color: var(--muted); font-size: .72rem; }
+    .track-nav {
+      display: flex; align-items: stretch; justify-content: center;
+      align-self: stretch; gap: 4px; min-width: 0;
+    }
+    .track-tab {
+      position: relative; padding: 0 12px; border: 0; border-bottom: 2px solid transparent;
+      color: #aaa69f; background: transparent; white-space: nowrap; cursor: pointer;
+      transition: color .18s, border-color .18s;
+    }
+    .track-tab:hover, .track-tab:focus-visible, .track-tab[aria-pressed="true"] {
+      color: var(--text); border-bottom-color: var(--track-color); outline: none;
+    }
+    .track-tab::before {
+      display: inline-block; width: 7px; height: 7px; margin-left: 8px;
+      border-radius: 50%; background: var(--track-color); content: "";
+      box-shadow: 0 0 9px var(--track-color);
+    }
+    .course-status {
+      flex: 0 0 auto; padding: 7px 11px; border: 1px solid var(--line);
+      color: #d7d0c4; background: rgba(255,255,255,.025); font-size: .78rem;
+    }
+    .course-heading {
+      display: flex; justify-content: space-between; align-items: end;
+      gap: 18px; padding: 28px 0 18px;
+    }
+    .course-heading h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.25; }
+    .course-heading p { margin: 5px 0 0; color: var(--muted); }
+    .course-count { color: #d7d0c4; font-size: .84rem; white-space: nowrap; }
+    .game-layout {
+      display: grid; grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 18px; direction: ltr; align-items: stretch;
+    }
+    .tree-panel, #detail {
+      direction: rtl; border: 1px solid var(--line);
+      background: var(--panel); box-shadow: 0 18px 45px rgba(0,0,0,.32);
+    }
+    .tree-panel { padding: 18px; min-width: 0; }
+    .panel-heading {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 15px;
+    }
+    .panel-heading h2 { margin: 0; font-size: 1.05rem; }
+    .panel-heading span { color: var(--muted); font-size: .78rem; }
+    #branch-list {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px; align-items: stretch;
+    }
+    .branch {
+      min-width: 0; padding: 12px 8px 5px; border: 1px solid transparent;
+      background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(0,0,0,.08));
+      transition: border-color .2s, background .2s;
+    }
+    .branch.is-current {
+      border-color: color-mix(in srgb, var(--branch-color), transparent 55%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--branch-color), transparent 93%), rgba(0,0,0,.1));
+    }
+    .branch-heading { min-height: 54px; text-align: center; }
+    .branch-heading small {
+      color: var(--branch-color); font-size: .66rem; font-weight: 700; letter-spacing: .12em;
+    }
+    .branch-heading h3 { margin: 3px 0 0; font-size: .88rem; line-height: 1.35; }
+    .branch-nodes { position: relative; display: grid; gap: 5px; }
+    .branch-nodes::before {
+      position: absolute; top: 44px; bottom: 44px; right: 50%; width: 1px;
+      background: linear-gradient(transparent, var(--branch-color), var(--branch-color), transparent);
+      opacity: .48; content: "";
+    }
+    .skill-node {
+      position: relative; z-index: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; min-height: 128px; padding: 8px 4px;
+      border: 0; color: #dedbd3; background: transparent; text-align: center; cursor: pointer;
+      transition: color .18s, transform .18s;
+    }
+    .skill-node:hover, .skill-node:focus-visible, .skill-node.is-selected {
+      color: #fff; outline: none; transform: translateY(-2px);
+    }
+    .hex-node {
+      display: grid; place-items: center; width: 66px; height: 60px; padding: 2px;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+      background: var(--branch-color); filter: drop-shadow(0 0 0 transparent);
+      transition: filter .2s;
+    }
+    .hex-inner {
+      display: grid; place-items: center; width: 100%; height: 100%;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+      color: var(--branch-color); background: linear-gradient(145deg, #262622, #111215);
+      font-size: .82rem; font-weight: 700;
+    }
+    .skill-node:hover .hex-node, .skill-node:focus-visible .hex-node, .skill-node.is-selected .hex-node {
+      filter: drop-shadow(0 0 9px var(--branch-color));
+    }
+    .skill-node.is-selected .hex-inner {
+      color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--branch-color), #171719 68%), #111215);
+    }
+    .node-label { display: block; max-width: 145px; margin-top: 7px; font-size: .77rem; font-weight: 700; line-height: 1.35; }
+    .node-subtitle { display: block; max-width: 145px; margin-top: 2px; color: #99958d; font-size: .66rem; line-height: 1.3; }
+    .skill-node.is-selected .node-subtitle { color: #c9c4b8; }
+    .tree-footer {
+      display: flex; align-items: center; gap: 12px; margin-top: 15px;
+      padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: .76rem;
+    }
+    .progress-track { flex: 1; height: 5px; background: #343330; }
+    .progress-fill { width: 12.5%; height: 100%; background: linear-gradient(90deg, #b37b44, #e1c47b); transition: width .25s; }
+    #detail { display: flex; flex-direction: column; min-height: 100%; padding: 17px; }
+    .detail-eyebrow { display: flex; justify-content: space-between; color: var(--muted); font-size: .68rem; letter-spacing: .1em; }
+    .detail-art {
+      position: relative; display: grid; place-items: center; height: 142px; margin: 12px 0 14px;
+      overflow: hidden; border: 1px solid color-mix(in srgb, var(--branch-color), transparent 60%);
+      background:
+        radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--branch-color), transparent 72%), transparent 48%),
+        repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 1px, transparent 1px 12px),
+        linear-gradient(145deg, #24211f, #101115);
+    }
+    .detail-art::before, .detail-art::after {
+      position: absolute; width: 100px; height: 100px; border: 1px solid var(--branch-color);
+      transform: rotate(45deg); opacity: .25; content: "";
+    }
+    .detail-art::after { width: 70px; height: 70px; opacity: .42; }
+    .detail-emblem {
+      position: relative; z-index: 1; display: grid; place-items: center;
+      width: 62px; height: 56px; color: #f4e7ca; font-size: 1.2rem; font-weight: 700;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+      border: 0; background: var(--branch-color);
+      filter: drop-shadow(0 0 13px var(--branch-color));
+    }
+    .detail-emblem span {
+      display: grid; place-items: center; width: 100%; height: 100%;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+      background: #171719;
+    }
+    .detail-branch { color: var(--branch-color); font-size: .75rem; font-weight: 700; }
+    #detail h2 { margin: 4px 0 8px; font-size: 1.35rem; line-height: 1.3; }
+    #detail p { margin: 0; color: #c7c3bb; font-size: .88rem; }
+    .topics-heading { margin-top: 17px; color: var(--muted); font-size: .72rem; font-weight: 700; }
+    .topics { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0 14px; list-style: none; }
+    .topics li {
+      padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--branch-color), transparent 65%);
+      color: #e3ddd1; background: rgba(255,255,255,.035); font-size: .72rem;
+    }
+    .detail-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+    .detail-progress { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: .72rem; }
+    .detail-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+    .detail-actions button {
+      padding: 7px 10px; border: 1px solid var(--line); color: var(--text);
+      background: rgba(255,255,255,.035); cursor: pointer;
+    }
+    .detail-actions button:hover, .detail-actions button:focus-visible { border-color: var(--branch-color); outline: none; }
+    .branch-add {
+      width: 100%; margin-top: 5px; padding: 7px 5px; border: 1px dashed color-mix(in srgb, var(--branch-color), transparent 55%);
+      color: var(--branch-color); background: transparent; font-size: .72rem; cursor: pointer;
+    }
+    .branch-add:hover, .branch-add:focus-visible { color: #fff; outline: 1px solid var(--branch-color); }
+    .detail-actions button[data-action="edit"] { margin-left: auto; }
+    dialog {
+      width: min(590px, calc(100% - 28px)); max-height: min(86vh, 820px);
+      padding: 0; overflow: auto; border: 1px solid var(--line); color: var(--text);
+      background: #171719; box-shadow: 0 24px 80px #000b;
+    }
+    dialog::backdrop { background: rgba(3, 4, 6, .78); backdrop-filter: blur(5px); }
+    .dialog-content { padding: clamp(18px, 4vw, 30px); }
+    .dialog-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+    }
+    .dialog-top h2 { margin: 3px 0 0; font-size: 1.4rem; line-height: 1.3; }
+    .dialog-top small { color: var(--branch-color); font-weight: 700; }
+    .icon-button {
+      flex: 0 0 auto; width: 34px; height: 34px; border: 1px solid var(--line);
+      color: var(--text); background: transparent; cursor: pointer;
+    }
+    .dialog-section { margin-top: 18px; }
+    .dialog-section h3 { margin: 0 0 6px; color: var(--branch-color); font-size: .92rem; }
+    .dialog-section p { margin: 0; color: #d0ccc4; white-space: pre-wrap; }
+    .dialog-actions { display: flex; justify-content: flex-start; gap: 9px; margin-top: 24px; }
+    .dialog-actions button, .form-actions button {
+      padding: 8px 13px; border: 1px solid var(--line); color: var(--text);
+      background: rgba(255,255,255,.04); cursor: pointer;
+    }
+    .dialog-actions button.primary, .form-actions button.primary {
+      border-color: var(--branch-color); background: color-mix(in srgb, var(--branch-color), transparent 83%);
+    }
+    .editor-form { display: grid; gap: 13px; margin-top: 18px; }
+    .editor-form label { display: grid; gap: 5px; color: #dedbd3; font-size: .82rem; font-weight: 700; }
+    .editor-form input, .editor-form textarea, .editor-form select {
+      width: 100%; padding: 9px 10px; border: 1px solid #494741; border-radius: 0;
+      color: var(--text); background: #101113; font: inherit; font-weight: 400;
+    }
+    .editor-form input, .editor-form textarea, .editor-form select { font-size: 16px; }
+    .editor-form textarea { min-height: 86px; resize: vertical; }
+    .editor-form input:focus, .editor-form textarea:focus, .editor-form select:focus {
+      border-color: var(--branch-color); outline: 1px solid var(--branch-color);
+    }
+    .editor-help, .editor-status { margin: 0; color: var(--muted); font-size: .75rem; }
+    .editor-status.is-error { color: #ff9a86; }
+    .form-actions { display: flex; justify-content: flex-start; gap: 9px; margin-top: 5px; }
+    .storage-notice {
+      margin: 0 0 14px; padding: 9px 12px; border: 1px solid #d88a70;
+      color: #ffd2c3; background: rgba(106, 45, 28, .25); font-size: .82rem;
+    }
+    footer { padding: 18px 0 24px; color: var(--muted); text-align: center; font-size: .76rem; }
+    @media (max-width: 980px) {
+      .topbar-inner { flex-wrap: wrap; padding-block: 10px; }
+      .track-nav { order: 3; width: 100%; min-height: 42px; overflow-x: auto; justify-content: flex-start; }
+      .track-tab { padding-inline: 10px; }
+      .game-layout { grid-template-columns: minmax(0, 1fr) 290px; }
+      #branch-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+      .topbar-inner { gap: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+      .brand { gap: 8px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand-copy strong { font-size: .88rem; }
+      .brand-copy small { font-size: .68rem; }
+      .course-status { padding: 6px 8px; font-size: .7rem; }
+      .track-nav {
+        min-height: 48px; margin-inline: -12px; padding-inline: 12px;
+        scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-inline: contain;
+      }
+      .track-nav::-webkit-scrollbar { display: none; }
+      .track-tab { min-height: 46px; padding-inline: 12px; scroll-snap-align: start; }
+      .course-heading { align-items: flex-start; flex-direction: column; gap: 7px; padding: 20px 0 14px; }
+      .course-heading p { max-width: 42ch; }
+      .game-layout { grid-template-columns: 1fr; }
+      #detail { min-height: 0; padding: 15px; }
+      .tree-panel { padding: 12px; }
+      .panel-heading { align-items: flex-start; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+      #branch-list { gap: 7px; }
+      .branch { padding-inline: 5px; }
+      .skill-node { min-height: 116px; padding: 8px 3px; }
+      .hex-node { width: 60px; height: 55px; }
+      .node-label { font-size: .72rem; }
+      .branch-add { font-size: .68rem; }
+      .detail-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .detail-actions button, .branch-add, .dialog-actions button, .form-actions button,
+      .icon-button { min-height: 44px; }
+      dialog {
+        width: calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        max-height: 88vh; max-height: 88dvh; margin: auto;
+        overscroll-behavior: contain;
+      }
+      .dialog-content { padding: 18px 16px max(20px, env(safe-area-inset-bottom)); }
+      .dialog-top h2 { font-size: 1.2rem; }
+      .editor-form { gap: 11px; }
+      .editor-form input, .editor-form textarea, .editor-form select { min-height: 44px; }
+      .editor-form textarea { min-height: 90px; }
+      .dialog-actions, .form-actions { flex-wrap: wrap; }
+      .dialog-actions button, .form-actions button { flex: 1 1 auto; }
+      footer { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 370px) {
+      .brand-copy small { max-width: 155px; }
+      .course-status { max-width: 130px; text-align: center; }
+      #branch-list { grid-template-columns: minmax(0, 1fr); }
+      .branch-heading { min-height: 46px; }
+      .branch-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .branch-nodes::before {
+        top: 50%; right: 12%; bottom: auto; width: 76%; height: 1px;
+        background: linear-gradient(90deg, transparent, var(--branch-color), transparent);
+      }
+      .skill-node { min-height: 108px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">CS</span>
+        <span class="brand-copy"><strong>קונספט לפרויקט סייבר</strong><small>מגן דיגיטלי לארגון קטן</small></span>
+      </div>
+      <nav id="track-nav" class="track-nav" aria-label="ענפי הלימוד"></nav>
+      <div class="course-status">רעיון ראשוני · בתכנון</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="course-heading">
+      <div>
+        <h1>מגן דיגיטלי לארגון קטן</h1>
+        <p>קונספט לפרויקט הגנתי: מיפוי סיכונים, תכנון בקרות והדגמה בסביבה בדיונית.</p>
+      </div>
+      <div class="course-count">פרויקט עתידי · שלב רעיוני</div>
+    </section>
+    <p id="storage-notice" class="storage-notice" role="status" hidden></p>
+    <div class="game-layout">
+      <section class="tree-panel" aria-label="מפת תכנון הפרויקט">
+        <div class="panel-heading">
+          <h2>מפת הפרויקט</h2>
+          <span>בחרו רכיב לעיון</span>
+        </div>
+        <div id="branch-list"></div>
+        <div class="tree-footer">
+          <span id="progress-label">רכיב נבחר 1 מתוך 8</span>
+          <span class="progress-track" aria-hidden="true"><span id="progress-fill" class="progress-fill"></span></span>
+        </div>
+      </section>
+      <aside id="detail" aria-live="polite" aria-atomic="true"></aside>
+    </div>
+  </main>
+  <footer class="wrap">קונספט לימודי · הארגון והנתונים בדיוניים, ללא בדיקה של מערכות אמיתיות</footer>
+  <dialog id="chapter-dialog" aria-labelledby="dialog-title">
+    <div id="chapter-dialog-content" class="dialog-content"></div>
+  </dialog>
+  <script>
+    const defaultChapters = [
+      { title: "מטרת הפרויקט", subtitle: "מגדירים את הבעיה", explanation: "רעיון לפרויקט הגנתי: לבנות תוכנית ברורה שעוזרת לארגון קטן להבין על מה חשוב להגן ואיך להתחיל.", rationale: "מטרה ברורה עוזרת לשמור את הפרויקט ממוקד ולבחור תוצרים שאפשר להשלים ולהציג.", topics: ["ארגון קטן בדיוני", "מטרות הגנה", "בעלי עניין"], track: 0 },
+      { title: "היקף ודרישות", subtitle: "מה ייכלל בתכנון", explanation: "הגדרת גבולות הפרויקט, צרכי הארגון ותוצרים שאפשר להציג בסיום.", rationale: "היקף מוגדר מונע התפזרות ומבהיר מראש מה הפרויקט כולל ומה נשאר מחוץ לו.", topics: ["גבולות הפרויקט", "דרישות", "מדדי הצלחה"], track: 0 },
+      { title: "מיפוי נכסים", subtitle: "מה חשוב להגן", explanation: "רישום רעיוני של המידע, החשבונות, המכשירים והשירותים החשובים לארגון, ללא גישה למערכות אמיתיות.", rationale: "אי אפשר להציע הגנה מתאימה לפני שיודעים אילו נכסים חשובים לארגון ומה עלול להיפגע.", topics: ["מידע", "חשבונות", "מכשירים", "שירותים"], track: 1 },
+      { title: "הערכת סיכונים", subtitle: "סבירות מול השפעה", explanation: "בחינת תרחישים אפשריים לפי סבירות והשפעה, כדי לתעדף את ההמלצות.", rationale: "תיעדוף עוזר להפנות מאמץ ומשאבים לסיכונים החשובים ביותר במקום לנסות לפתור הכול בבת אחת.", topics: ["תרחישים", "סבירות", "השפעה", "תיעדוף"], track: 1 },
+      { title: "שכבות הגנה", subtitle: "בחירת בקרות מתאימות", explanation: "המלצות הגנתיות לפי הסיכונים שזוהו: הרשאות מצומצמות, אימות רב־שלבי, עדכונים וגיבויים.", rationale: "כמה שכבות משלימות זו את זו, כך שכשל באמצעי אחד לא משאיר את הארגון ללא הגנה.", topics: ["הרשאות", "אימות רב־שלבי", "עדכונים", "גיבויים"], track: 2 },
+      { title: "מודעות והתנהלות", subtitle: "הרגלים בטוחים", explanation: "תכנון הנחיות קצרות לזיהוי הודעות חשודות, דיווח נכון ושמירה על מידע.", rationale: "הרגלים פשוטים ודרך ברורה לדיווח יכולים לצמצם טעויות ולעזור לזהות בעיות מוקדם.", topics: ["זיהוי פישינג", "דיווח", "שמירה על מידע"], track: 2 },
+      { title: "תגובה והתאוששות", subtitle: "תכנון מראש", explanation: "הכנת רשימת צעדים עקרונית לדיווח, צמצום נזק, התאוששות והפקת לקחים בתרחיש בדיוני.", rationale: "תכנון מראש מסייע לפעול באופן מסודר בזמן אירוע ולהחזיר שירותים לפעילות בצורה בטוחה.", topics: ["דיווח", "צמצום נזק", "התאוששות", "לקחים"], track: 3 },
+      { title: "אב־טיפוס והצגה", subtitle: "מדגימים את הרעיון", explanation: "הצגת הקונספט באמצעות מפת נכסים, טבלת סיכונים ותוכנית הגנה לארגון בדיוני.", rationale: "הדגמה מוחשית מאפשרת להסביר את ההחלטות, לקבל משוב ולהראות איך הרעיון יכול להתפתח.", topics: ["מפת נכסים", "טבלת סיכונים", "תוכנית הגנה", "הדגמה"], track: 3 }
+    ];
+    const tracks = [
+      { title: "הגדרת הפרויקט", color: "#c5ad62", chapters: [0, 1] },
+      { title: "נכסים וסיכונים", color: "#d98260", chapters: [2, 3] },
+      { title: "פתרונות הגנה", color: "#bd78b8", chapters: [4, 5] },
+      { title: "תכנון והדגמה", color: "#59b9c9", chapters: [6, 7] }
+    ];
+    const trackNav = document.getElementById("track-nav");
+    const branchList = document.getElementById("branch-list");
+    const detail = document.getElementById("detail");
+    const progressLabel = document.getElementById("progress-label");
+    const progressFill = document.getElementById("progress-fill");
+    const chapterDialog = document.getElementById("chapter-dialog");
+    const dialogContent = document.getElementById("chapter-dialog-content");
+    const storageNotice = document.getElementById("storage-notice");
+    const storageKey = "cyber-project-chapters-v1";
+    let storageIssue = "";
+    let editingIndex = null;
+    let editorTrack = 0;
+    let editorStatus = "";
+    let active = 0;
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function loadChapters() {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved === null) return defaultChapters.map(chapter => ({ ...chapter, topics: [...chapter.topics] }));
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("מבנה הנתונים השמורים אינו תקין.");
+        return parsed.map(chapter => {
+          if (!chapter || typeof chapter.title !== "string" ||
+              typeof chapter.explanation !== "string" || typeof chapter.rationale !== "string" ||
+              !Array.isArray(chapter.topics) || !Number.isInteger(chapter.track) ||
+              chapter.track < 0 || chapter.track >= tracks.length) {
+            throw new Error("אחד הרכיבים השמורים אינו תקין.");
+          }
+          return {
+            title: chapter.title,
+            subtitle: typeof chapter.subtitle === "string" ? chapter.subtitle : "",
+            explanation: chapter.explanation,
+            rationale: chapter.rationale,
+            topics: chapter.topics.filter(topic => typeof topic === "string"),
+            track: chapter.track
+          };
+        });
+      } catch (error) {
+        storageIssue = `לא ניתן לטעון רכיבים שמורים (${error.message}). מוצגת גרסת ברירת המחדל.`;
+        return defaultChapters.map(chapter => ({ ...chapter, topics: [...chapter.topics] }));
+      }
+    }
+
+    let chapters = loadChapters();
+
+    function showStorageIssue(message) {
+      storageIssue = message;
+      storageNotice.textContent = message;
+      storageNotice.hidden = !message;
+    }
+
+    function persistChapters(nextChapters) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(nextChapters));
+        showStorageIssue("");
+        return true;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "שגיאת אחסון לא ידועה";
+        showStorageIssue(`השמירה נכשלה (${reason}). השינויים לא נשמרו; בדוק את הגדרות האחסון בדפדפן.`);
+        return false;
+      }
+    }
+
+    if (storageIssue) showStorageIssue(storageIssue);
+
+    function renderTrackNav() {
+      trackNav.innerHTML = tracks.map((track, index) => `
+        <button class="track-tab" type="button" data-track="${index}"
+          style="--track-color:${track.color}" aria-pressed="${chapters[active].track === index}">
+          ${escapeHtml(track.title)}
+        </button>
+      `).join("");
+    }
+
+    function renderBranches() {
+      branchList.innerHTML = tracks.map((track, trackIndex) => `
+        <section class="branch${chapters[active].track === trackIndex ? " is-current" : ""}"
+          id="branch-${trackIndex}" style="--branch-color:${track.color}" aria-labelledby="branch-title-${trackIndex}">
+          <div class="branch-heading">
+            <small>ענף ${String(trackIndex + 1).padStart(2, "0")}</small>
+            <h3 id="branch-title-${trackIndex}">${escapeHtml(track.title)}</h3>
+          </div>
+          <div class="branch-nodes">
+            ${chapters.map((chapter, chapterIndex) => ({ chapter, chapterIndex }))
+              .filter(item => item.chapter.track === trackIndex)
+              .map(({ chapter, chapterIndex }) => {
+              return `<button class="skill-node${active === chapterIndex ? " is-selected" : ""}"
+                type="button" data-index="${chapterIndex}" aria-pressed="${active === chapterIndex}"
+                aria-label="רכיב ${chapterIndex + 1}: ${escapeHtml(chapter.title)}">
+                <span class="hex-node" aria-hidden="true"><span class="hex-inner">${String(chapterIndex + 1).padStart(2, "0")}</span></span>
+                <span class="node-label">${escapeHtml(chapter.title)}</span>
+                <span class="node-subtitle">${escapeHtml(chapter.subtitle)}</span>
+              </button>`;
+            }).join("")}
+          </div>
+          <button class="branch-add" type="button" data-add-track="${trackIndex}">＋ הוספת רכיב לענף</button>
+        </section>
+      `).join("");
+    }
+
+    function renderDetail() {
+      const chapter = chapters[active];
+      const track = tracks[chapter.track];
+      const progress = Math.round(((active + 1) / chapters.length) * 100);
+      detail.style.setProperty("--branch-color", track.color);
+      detail.innerHTML = `
+        <div class="detail-eyebrow"><span>רכיב נבחר</span><span>שלב ${String(active + 1).padStart(2, "0")} מתוך ${String(chapters.length).padStart(2, "0")}</span></div>
+        <div class="detail-art" aria-hidden="true"><div class="detail-emblem"><span>${String(active + 1).padStart(2, "0")}</span></div></div>
+        <div class="detail-branch">${escapeHtml(track.title)}</div>
+        <h2>שלב ${active + 1}: ${escapeHtml(chapter.title)}</h2>
+        <p>${escapeHtml(chapter.explanation)}</p>
+        <div class="topics-heading">מרכיבי השלב</div>
+        <ul class="topics">${chapter.topics.map(topic => `<li>${escapeHtml(topic)}</li>`).join("")}</ul>
+        <div class="detail-bottom">
+          <div class="detail-progress"><span>מיקום במפת התכנון</span><span>שלב ${active + 1} מתוך ${chapters.length}</span></div>
+          <div class="progress-track" role="progressbar" aria-label="מיקום במפת התכנון" aria-valuenow="${active + 1}" aria-valuemin="1" aria-valuemax="${chapters.length}">
+            <div class="progress-fill" style="width:${progress}%"></div>
+          </div>
+          <div class="detail-actions">
+            <button type="button" data-step="-1">← רכיב קודם</button>
+            <button type="button" data-action="read">הסבר ונימוק</button>
+            <button type="button" data-action="edit">עריכה</button>
+            <button type="button" data-step="1">רכיב הבא →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateSelection() {
+      branchList.querySelectorAll(".skill-node").forEach(node => {
+        const selected = Number(node.dataset.index) === active;
+        node.classList.toggle("is-selected", selected);
+        node.setAttribute("aria-pressed", String(selected));
+      });
+      branchList.querySelectorAll(".branch").forEach((branch, index) => {
+        branch.classList.toggle("is-current", index === chapters[active].track);
+      });
+      trackNav.querySelectorAll(".track-tab").forEach((tab, index) => {
+        tab.setAttribute("aria-pressed", String(index === chapters[active].track));
+      });
+      progressLabel.textContent = `רכיב נבחר ${active + 1} מתוך ${chapters.length}`;
+      progressFill.style.width = `${((active + 1) / chapters.length) * 100}%`;
+    }
+
+    function selectChapter(index) {
+      active = (index + chapters.length) % chapters.length;
+      renderTrackNav();
+      renderBranches();
+      renderDetail();
+      updateSelection();
+    }
+
+    function renderChapterDialog() {
+      const chapter = chapters[active];
+      const track = tracks[chapter.track];
+      dialogContent.style.setProperty("--branch-color", track.color);
+      dialogContent.innerHTML = `
+        <div class="dialog-top">
+          <div><small>${escapeHtml(track.title)} · רכיב ${String(active + 1).padStart(2, "0")}</small>
+            <h2 id="dialog-title">${escapeHtml(chapter.title)}</h2></div>
+          <button class="icon-button" type="button" data-action="close" aria-label="סגירה">×</button>
+        </div>
+        <section class="dialog-section"><h3>הסבר</h3><p>${escapeHtml(chapter.explanation)}</p></section>
+        <section class="dialog-section"><h3>למה זה חשוב?</h3><p>${escapeHtml(chapter.rationale)}</p></section>
+        <section class="dialog-section"><h3>נקודות מרכזיות</h3>
+          <ul class="topics">${chapter.topics.map(topic => `<li>${escapeHtml(topic)}</li>`).join("")}</ul>
+        </section>
+        <div class="dialog-actions">
+          <button class="primary" type="button" data-action="edit">עריכת הרכיב</button>
+          <button type="button" data-action="close">סגירה</button>
+        </div>`;
+    }
+
+    function openChapterDialog(index) {
+      selectChapter(index);
+      editingIndex = null;
+      renderChapterDialog();
+      if (!chapterDialog.open) chapterDialog.showModal();
+    }
+
+    function openEditor(index, trackIndex) {
+      editingIndex = index;
+      editorTrack = index === null ? trackIndex : chapters[index].track;
+      editorStatus = "";
+      renderEditor();
+      if (!chapterDialog.open) chapterDialog.showModal();
+    }
+
+    function renderEditor() {
+      const chapter = editingIndex === null ? {
+        title: "", subtitle: "", explanation: "", rationale: "", topics: [], track: editorTrack
+      } : chapters[editingIndex];
+      const isNew = editingIndex === null;
+      const color = tracks[chapter.track].color;
+      dialogContent.style.setProperty("--branch-color", color);
+      dialogContent.innerHTML = `
+        <div class="dialog-top">
+          <div><small>${isNew ? "רכיב חדש" : "עריכת רכיב"}</small>
+            <h2 id="dialog-title">${isNew ? "הוספת רכיב לפרויקט" : escapeHtml(chapter.title)}</h2></div>
+          <button class="icon-button" type="button" data-action="close" aria-label="סגירה">×</button>
+        </div>
+        <form id="chapter-form" class="editor-form">
+          <label>שם הרכיב<input name="title" maxlength="80" required value="${escapeHtml(chapter.title)}"></label>
+          <label>כותרת קצרה<input name="subtitle" maxlength="90" value="${escapeHtml(chapter.subtitle)}"></label>
+          <label>שייך לענף
+            <select name="track">${tracks.map((track, index) =>
+              `<option value="${index}" ${index === chapter.track ? "selected" : ""}>${escapeHtml(track.title)}</option>`
+            ).join("")}</select>
+          </label>
+          <label>הסבר<textarea name="explanation" maxlength="1200" required>${escapeHtml(chapter.explanation)}</textarea></label>
+          <label>נימוק — למה הרכיב חשוב?<textarea name="rationale" maxlength="1200" required>${escapeHtml(chapter.rationale)}</textarea></label>
+          <label>נקודות מרכזיות<textarea name="topics" maxlength="600" placeholder="כתבו נקודה אחת בכל שורה">${escapeHtml(chapter.topics.join("\n"))}</textarea></label>
+          <p class="editor-help">השינויים נשמרים בדפדפן הזה בלבד. תוכן האתר מוצג כטקסט ואינו מריץ קוד.</p>
+          <p class="editor-status${editorStatus ? " is-error" : ""}" role="status">${escapeHtml(editorStatus)}</p>
+          <div class="form-actions">
+            <button class="primary" type="submit">שמירה</button>
+            <button type="button" data-action="cancel-edit">ביטול</button>
+          </div>
+        </form>`;
+    }
+
+    function saveEditor(form) {
+      const values = new FormData(form);
+      const title = String(values.get("title") || "").trim();
+      const subtitle = String(values.get("subtitle") || "").trim();
+      const explanation = String(values.get("explanation") || "").trim();
+      const rationale = String(values.get("rationale") || "").trim();
+      const track = Number(values.get("track"));
+      const topics = String(values.get("topics") || "").split(/\r?\n/).map(topic => topic.trim()).filter(Boolean);
+
+      if (!title || !explanation || !rationale) {
+        editorStatus = "צריך למלא שם, הסבר ונימוק.";
+        renderEditor();
+        return;
+      }
+      if (!Number.isInteger(track) || track < 0 || track >= tracks.length) {
+        editorStatus = "יש לבחור ענף תקין.";
+        renderEditor();
+        return;
+      }
+
+      const updatedChapter = { title, subtitle, explanation, rationale, topics, track };
+      const nextChapters = [...chapters];
+      const savedIndex = editingIndex === null ? nextChapters.length : editingIndex;
+      if (editingIndex === null) nextChapters.push(updatedChapter);
+      else nextChapters[editingIndex] = updatedChapter;
+
+      if (!persistChapters(nextChapters)) {
+        editorStatus = storageIssue;
+        renderEditor();
+        return;
+      }
+
+      chapters = nextChapters;
+      active = savedIndex;
+      renderTrackNav();
+      renderBranches();
+      renderDetail();
+      updateSelection();
+      editingIndex = null;
+      renderChapterDialog();
+    }
+
+    trackNav.addEventListener("click", event => {
+      const tab = event.target.closest("[data-track]");
+      if (!tab) return;
+      const track = tracks[Number(tab.dataset.track)];
+      const firstChapter = chapters.findIndex(chapter => chapter.track === Number(tab.dataset.track));
+      if (firstChapter >= 0) selectChapter(firstChapter);
+    });
+    branchList.addEventListener("click", event => {
+      const addButton = event.target.closest("[data-add-track]");
+      if (addButton) {
+        openEditor(null, Number(addButton.dataset.addTrack));
+        return;
+      }
+      const node = event.target.closest(".skill-node");
+      if (node) openChapterDialog(Number(node.dataset.index));
+    });
+    detail.addEventListener("click", event => {
+      const button = event.target.closest("[data-step]");
+      if (button) selectChapter(active + Number(button.dataset.step));
+      if (event.target.closest('[data-action="read"]')) openChapterDialog(active);
+      if (event.target.closest('[data-action="edit"]')) openEditor(active, chapters[active].track);
+    });
+    dialogContent.addEventListener("click", event => {
+      if (event.target.closest('[data-action="close"]')) chapterDialog.close();
+      if (event.target.closest('[data-action="cancel-edit"]')) {
+        if (editingIndex === null) chapterDialog.close();
+        else renderChapterDialog();
+      }
+      if (event.target.closest('[data-action="edit"]')) openEditor(active, chapters[active].track);
+    });
+    dialogContent.addEventListener("submit", event => {
+      if (event.target.id !== "chapter-form") return;
+      event.preventDefault();
+      saveEditor(event.target);
+    });
+    chapterDialog.addEventListener("click", event => {
+      if (event.target === chapterDialog) chapterDialog.close();
+    });
+
+    renderTrackNav();
+    renderBranches();
+    renderDetail();
+    updateSelection();
+  </script>
+</body>
+</html>
